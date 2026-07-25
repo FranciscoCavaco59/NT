@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Geografia e a representação da Terra · Estudo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Paleta hipsométrica — altitude por cor */
+    --ink:#1b2e28;          /* tinta de mapa, quase preto esverdeado */
+    --ink-soft:#3d5249;
+    --paper:#eef0e7;        /* papel de mapa, frio */
+    --paper-2:#e4e7db;
+    --card:#f7f8f2;
+    --line:#c9ccbc;
+    --lowland:#5b8c5a;      /* baixa altitude */
+    --mid:#d8b54a;          /* média */
+    --highland:#b25b34;     /* alta */
+    --water:#356d8f;        /* graticula / oceano — cor de interação */
+    --water-deep:#274f68;
+    --shadow:0 2px 4px rgba(27,46,40,.06),0 8px 24px rgba(27,46,40,.08);
+    --radius:14px;
+    --maxw:940px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Atkinson Hyperlegible",system-ui,sans-serif;
+    font-size:18px;line-height:1.7;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  h1,h2,h3{font-family:"Fraunces",Georgia,serif;line-height:1.15;font-weight:600}
+
+  /* ---------- CAPA ---------- */
+  .cover{position:relative;overflow:hidden;background:var(--ink);color:var(--paper);padding:64px 0 56px}
+  .cover .wrap{position:relative;z-index:2}
+  .graticule{position:absolute;inset:0;z-index:1;opacity:.22}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mid)}
+  .cover h1{font-size:clamp(2.1rem,6vw,3.6rem);margin:.35em 0 .2em;font-weight:700;color:#fff}
+  .cover .lede{max-width:38ch;color:#d7ddd2;font-size:1.05rem;margin:0 0 30px}
+  .compass{position:absolute;right:-30px;top:24px;width:200px;height:200px;z-index:1;opacity:.9}
+  @media(max-width:720px){.compass{width:120px;height:120px;right:-14px;top:12px}}
+
+  /* Cartela de identificação (bloco marginal do mapa) */
+  .cartouche{background:rgba(247,248,242,.06);border:1px solid rgba(247,248,242,.22);border-radius:var(--radius);padding:20px 22px;max-width:520px;backdrop-filter:blur(2px)}
+  .cartouche h2{font-size:1rem;font-family:"IBM Plex Mono",monospace;font-weight:500;letter-spacing:.06em;color:var(--mid);margin:0 0 14px;text-transform:uppercase}
+  .field-row{display:flex;gap:12px;flex-wrap:wrap}
+  .field{flex:1;min-width:120px;display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:.82rem;color:#cdd4c9}
+  .field input,.field select{font-family:inherit;font-size:1rem;padding:10px 12px;border-radius:9px;border:1px solid rgba(247,248,242,.3);background:rgba(27,46,40,.4);color:#fff}
+  .field input:focus,.field select:focus{outline:3px solid var(--mid);outline-offset:1px}
+  .field select option{color:#1b2e28}
+
+  .btn{font-family:"Atkinson Hyperlegible",sans-serif;font-weight:700;font-size:1rem;cursor:pointer;border:none;border-radius:10px;padding:13px 22px;background:var(--water);color:#fff;transition:transform .12s ease,background .2s ease}
+  .btn:hover{background:var(--water-deep);transform:translateY(-1px)}
+  .btn:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+  .btn.ghost{background:transparent;color:var(--water);border:1.5px solid var(--water)}
+  .btn.ghost:hover{background:rgba(53,109,143,.1);color:var(--water-deep)}
+  .btn.wide{width:100%;margin-top:16px}
+
+  /* ---------- BARRA DE ALTITUDE (progresso) ---------- */
+  .rail{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+  .rail .wrap{display:flex;align-items:center;gap:14px;padding-top:11px;padding-bottom:11px}
+  .rail-label{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap}
+  .rail-track{flex:1;height:12px;border-radius:20px;background:linear-gradient(90deg,var(--lowland),var(--mid),var(--highland));position:relative;box-shadow:inset 0 0 0 1px rgba(27,46,40,.12)}
+  .rail-track::after{content:"";position:absolute;inset:0;background:var(--paper-2);border-radius:20px;transform-origin:right;transform:scaleX(var(--remain,1));transition:transform .5s ease}
+  .rail-alt{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--highland);font-weight:500;min-width:52px;text-align:right}
+
+  /* ---------- SECÇÕES ---------- */
+  section.lesson{padding:52px 0;border-bottom:1px solid var(--line)}
+  .lnum{display:inline-flex;align-items:center;gap:10px;font-family:"IBM Plex Mono",monospace;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--water-deep)}
+  .lnum .dot{width:11px;height:11px;border-radius:50%;background:var(--tint,var(--lowland))}
+  .lesson h2{font-size:clamp(1.7rem,4vw,2.4rem);margin:.25em 0 .1em}
+  .lesson>.wrap>p{max-width:66ch}
+
+  .def{background:var(--card);border-left:5px solid var(--tint,var(--lowland));border-radius:10px;padding:16px 20px;margin:20px 0;box-shadow:var(--shadow)}
+  .def .k{font-family:"IBM Plex Mono",monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);display:block;margin-bottom:3px}
+  .def strong{color:var(--ink)}
+
+  .toggle{display:inline-flex;background:var(--paper-2);border-radius:999px;padding:4px;gap:4px;margin:6px 0 14px}
+  .toggle button{font-family:"IBM Plex Mono",monospace;font-size:.82rem;border:none;background:transparent;color:var(--ink-soft);padding:7px 15px;border-radius:999px;cursor:pointer}
+  .toggle button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+  .toggle button:focus-visible{outline:3px solid var(--water);outline-offset:1px}
+  .expl p{max-width:66ch}
+  .expl[data-hidden="true"]{display:none}
+
+  .example{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(0deg,rgba(91,140,90,.08),rgba(91,140,90,.08));border:1px dashed var(--lowland);border-radius:10px;padding:15px 18px;margin:18px 0}
+  .example .pin{flex:none;font-size:1.3rem;line-height:1.4}
+  .example p{margin:0;max-width:60ch}
+  .example .tag{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--lowland);display:block}
+
+  .resumo{background:var(--ink);color:var(--paper);border-radius:12px;padding:18px 22px;margin:22px 0 0}
+  .resumo h3{color:var(--mid);font-size:1rem;font-family:"IBM Plex Mono",monospace;font-weight:500;letter-spacing:.08em;text-transform:uppercase;margin:0 0 10px}
+  .resumo ul{margin:0;padding-left:20px}
+  .resumo li{margin:5px 0;max-width:64ch}
+  .resumo li::marker{color:var(--mid)}
+
+  .terms{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+  .terms .chip{font-family:"IBM Plex Mono",monospace;font-size:.78rem;background:var(--paper-2);border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--ink-soft)}
+
+  /* Tabelas */
+  .tbl-wrap{overflow-x:auto;margin:22px 0}
+  table{border-collapse:collapse;width:100%;font-size:.94rem;background:var(--card);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+  caption{text-align:left;font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);padding:0 0 8px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  thead th{background:var(--ink);color:var(--paper);font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:.82rem;letter-spacing:.03em}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even){background:rgba(228,231,219,.4)}
+
+  figure{margin:22px 0}
+  figure svg{width:100%;height:auto;background:var(--card);border-radius:12px;box-shadow:var(--shadow);display:block}
+  figcaption{font-size:.85rem;color:var(--ink-soft);margin-top:8px;text-align:center;font-style:italic}
+
+  /* ---------- QUIZ ---------- */
+  .quiz-intro{padding:52px 0 10px}
+  .quiz-intro h2{font-size:clamp(1.8rem,4.5vw,2.5rem);margin:.2em 0}
+  .q{background:var(--card);border-radius:12px;padding:22px 22px;margin:20px 0;box-shadow:var(--shadow);border:1px solid var(--line)}
+  .q .qtype{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--water-deep);display:block;margin-bottom:6px}
+  .q .qtext{font-weight:700;margin:0 0 14px;font-size:1.05rem}
+  .opts{display:flex;flex-direction:column;gap:9px}
+  .opt{display:flex;gap:11px;align-items:flex-start;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s}
+  .opt:hover{border-color:var(--water)}
+  .opt input{margin-top:4px;accent-color:var(--water);width:17px;height:17px;flex:none}
+  .opt.correct{border-color:var(--lowland);background:rgba(91,140,90,.12)}
+  .opt.wrong{border-color:var(--highland);background:rgba(178,91,52,.1)}
+  .assoc{display:flex;flex-direction:column;gap:10px}
+  .assoc-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .assoc-row .lbl{flex:1;min-width:180px}
+  .assoc-row select{font-family:inherit;font-size:.95rem;padding:9px 11px;border-radius:8px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+  .assoc-row select:focus{outline:3px solid var(--water);outline-offset:1px}
+  textarea{width:100%;font-family:inherit;font-size:1rem;padding:12px;border-radius:10px;border:1.5px solid var(--line);min-height:100px;resize:vertical;background:#fff;color:var(--ink)}
+  textarea:focus{outline:3px solid var(--water);outline-offset:1px}
+  .feedback{margin-top:14px;padding:13px 16px;border-radius:10px;font-size:.95rem;display:none}
+  .feedback[data-show="true"]{display:block}
+  .feedback.ok{background:rgba(91,140,90,.14);border:1px solid var(--lowland)}
+  .feedback.no{background:rgba(178,91,52,.12);border:1px solid var(--highland)}
+  .feedback.model{background:var(--paper-2);border:1px solid var(--line)}
+  .feedback strong{display:block;margin-bottom:3px}
+  .q-actions{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+
+  .score{background:var(--ink);color:var(--paper);border-radius:14px;padding:28px;text-align:center;margin:26px 0;display:none}
+  .score[data-show="true"]{display:block}
+  .score .big{font-family:"Fraunces",serif;font-size:3rem;color:var(--mid);line-height:1}
+  .score .scale20{font-family:"IBM Plex Mono",monospace;color:#d7ddd2;margin-top:6px}
+  .score p{max-width:44ch;margin:14px auto 0;color:#d7ddd2}
+
+  footer{background:var(--ink);color:#aab5ac;text-align:center;padding:30px 22px;font-size:.85rem}
+  footer .cred{font-family:"IBM Plex Mono",monospace;color:var(--mid);letter-spacing:.05em}
+  .skip{position:absolute;left:-999px}
+  .skip:focus{left:12px;top:12px;z-index:99;background:#fff;color:var(--ink);padding:10px 14px;border-radius:8px}
+  a{color:var(--water)}
+</style>
+</head>
+<body>
+<a href="#l1" class="skip">Saltar para o conteúdo</a>
+
+<!-- ============ CAPA ============ -->
+<header class="cover">
+  <svg class="graticule" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g fill="none" stroke="#f7f8f2" stroke-width="1">
+      <line x1="0" y1="66" x2="1000" y2="66"/><line x1="0" y1="133" x2="1000" y2="133"/>
+      <line x1="0" y1="200" x2="1000" y2="200"/><line x1="0" y1="266" x2="1000" y2="266"/>
+      <line x1="0" y1="333" x2="1000" y2="333"/>
+      <line x1="90" y1="0" x2="90" y2="400"/><line x1="215" y1="0" x2="215" y2="400"/>
+      <line x1="340" y1="0" x2="340" y2="400"/><line x1="465" y1="0" x2="465" y2="400"/>
+      <line x1="590" y1="0" x2="590" y2="400"/><line x1="715" y1="0" x2="715" y2="400"/>
+      <line x1="840" y1="0" x2="840" y2="400"/><line x1="965" y1="0" x2="965" y2="400"/>
+    </g>
+  </svg>
+  <svg class="compass" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" fill="none" stroke="#d8b54a" stroke-width="1.5" opacity=".7"/>
+    <circle cx="50" cy="50" r="38" fill="none" stroke="#f7f8f2" stroke-width=".7" opacity=".35"/>
+    <polygon points="50,8 56,50 50,44 44,50" fill="#b25b34"/>
+    <polygon points="50,92 44,50 50,56 56,50" fill="#f7f8f2" opacity=".8"/>
+    <text x="50" y="20" fill="#f7f8f2" font-size="8" text-anchor="middle" font-family="IBM Plex Mono">N</text>
+  </svg>
+  <div class="wrap">
+    <span class="eyebrow">Geografia · 7.º ano · Ferramenta de estudo</span>
+    <h1>A Geografia e a<br>representação da Terra</h1>
+    <p class="lede">Aprende ao teu ritmo, testa-te no fim e vê a correção explicada em cada pergunta.</p>
+    <div class="cartouche">
+      <h2>Identificação</h2>
+      <div class="field-row">
+        <div class="field" style="flex:2;min-width:180px">
+          <label for="nome">Nome</label>
+          <input id="nome" type="text" autocomplete="off" placeholder="O teu nome">
+        </div>
+        <div class="field">
+          <label for="turma">Turma</label>
+          <select id="turma">
+            <option value="">—</option>
+            <option>9A</option><option>9B</option><option>9C</option><option>9D</option><option>9E</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="numero">Número</label>
+          <input id="numero" type="number" min="1" max="40" placeholder="N.º">
+        </div>
+      </div>
+      <a href="#l1"><button class="btn wide">Começar a estudar</button></a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ BARRA DE ALTITUDE ============ -->
+<div class="rail" aria-hidden="true">
+  <div class="wrap">
+    <span class="rail-label">Altitude do estudo</span>
+    <div class="rail-track"></div>
+    <span class="rail-alt" id="railAlt">0 m</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ===== LIÇÃO 1 ===== -->
+<section class="lesson" id="l1" data-alt="200" style="--tint:var(--lowland)">
+  <div class="wrap">
+    <span class="lnum"><span class="dot"></span>Lição 1 · O que é a Geografia?</span>
+    <h2>O que é a Geografia?</h2>
+
+    <div class="def"><span class="k">Definição</span>
+      <strong>Geografia</strong> é a ciência que estuda a superfície da Terra, as suas paisagens e a relação entre as pessoas e o espaço onde vivem.</div>
+
+    <div class="toggle" role="group" aria-label="Nível de explicação">
+      <button data-lvl="normal" aria-pressed="true">Normal</button>
+      <button data-lvl="simples" aria-pressed="false">Como se tivesse 12 anos</button>
+    </div>
+    <div class="expl" data-lvl="normal">
+      <p>A Geografia divide-se em dois grandes ramos. A <strong>Geografia Física</strong> estuda os elementos naturais: o relevo, o clima, os rios, a vegetação. A <strong>Geografia Humana</strong> estuda a ação das pessoas: a população, as cidades, a agricultura, a indústria.</p>
+      <p>Para estudar o território, o geógrafo <strong>observa</strong>. Há duas formas de o fazer. Na <strong>observação direta</strong>, olhamos para o lugar com os próprios olhos, no local — por exemplo, numa visita de estudo. Na <strong>observação indireta</strong>, estudamos o lugar à distância, através de mapas, fotografias ou imagens de satélite.</p>
+    </div>
+    <div class="expl" data-lvl="simples" data-hidden="true">
+      <p>A Geografia é o estudo do nosso planeta e da forma como vivemos nele. Uma parte olha para a <strong>natureza</strong> (montanhas, rios, clima). A outra olha para o que as <strong>pessoas</strong> fazem (cidades, estradas, campos).</p>
+      <p>Para conhecer um sítio, podemos ir lá ver com os nossos olhos (isso é <strong>direto</strong>) ou ver de longe, com fotografias e mapas (isso é <strong>indireto</strong>).</p>
+    </div>
+
+    <div class="example"><span class="pin">📍</span><p><span class="tag">Exemplo · Portugal</span>Podes observar a <strong>Serra da Estrela</strong> diretamente, subindo até lá numa visita de estudo. Ou podes observá-la indiretamente, através de uma imagem de satélite no computador.</p></div>
+
+    <div class="resumo"><h3>Resumo</h3><ul>
+      <li>Geografia = estudo da Terra e da relação pessoas–espaço.</li>
+      <li>Física = natureza; Humana = ação das pessoas.</li>
+      <li>Observação direta = no local; indireta = à distância.</li>
+    </ul></div>
+
+    <div class="terms"><span class="chip">Geografia Física</span><span class="chip">Geografia Humana</span><span class="chip">Observação direta</span><span class="chip">Observação indireta</span></div>
+  </div>
+</section>
+
+<!-- ===== LIÇÃO 2 · MÉTODO ===== -->
+<section class="lesson" id="metodo" data-alt="500" style="--tint:var(--water)">
+  <div class="wrap">
+    <span class="lnum"><span class="dot" style="background:var(--water)"></span>Lição 2 · O método de estudo da Geografia</span>
+    <h2>O método de estudo da Geografia</h2>
+
+    <div class="def"><span class="k">Definição</span>
+      O <strong>método de estudo da Geografia</strong> (ou método geográfico) é a forma organizada como o geógrafo estuda um território, seguindo etapas — desde a pergunta inicial até à conclusão.</div>
+
+    <div class="toggle" role="group" aria-label="Nível de explicação">
+      <button data-lvl="normal" aria-pressed="true">Normal</button>
+      <button data-lvl="simples" aria-pressed="false">Como se tivesse 12 anos</button>
+    </div>
+    <div class="expl" data-lvl="normal">
+      <p>O geógrafo parte sempre de <strong>perguntas próprias da Geografia</strong>. As mais importantes são: <em>O quê? Onde? Porquê ali? Como? Que consequências?</em> Aquilo que distingue a Geografia é procurar sempre o <strong>onde</strong> e o <strong>porquê ali</strong> — ou seja, a localização dos fenómenos.</p>
+      <p>Para responder a essas perguntas, o geógrafo segue várias <strong>etapas</strong>. Começa por observar e questionar; depois recolhe informação, usando a <strong>observação direta</strong> (no local) e a <strong>observação indireta</strong> (mapas, fotografias, imagens de satélite, estatísticas). A seguir organiza e trata os dados em tabelas, gráficos e mapas, analisa-os para descobrir relações e, no fim, conclui e comunica os resultados.</p>
+    </div>
+    <div class="expl" data-lvl="simples" data-hidden="true">
+      <p>Um geógrafo trabalha como um <strong>detetive do território</strong>. Primeiro faz perguntas: o que é? onde está? porque está ali?</p>
+      <p>Depois recolhe pistas — indo ao local ou vendo mapas e fotografias. Organiza tudo, pensa no que descobriu e, no fim, explica aos outros.</p>
+    </div>
+
+    <figure>
+      <svg viewBox="0 0 720 150" role="img" aria-label="As cinco etapas do método geográfico">
+        <g font-family="Atkinson Hyperlegible" font-size="12">
+          <g transform="translate(6,40)"><rect width="126" height="70" rx="10" fill="#5b8c5a"/><circle cx="20" cy="20" r="13" fill="#1b2e28"/><text x="20" y="24" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono" font-size="13">1</text><text x="14" y="50" fill="#fff" font-weight="700">Observar e</text><text x="14" y="64" fill="#fff" font-weight="700">questionar</text></g>
+          <g transform="translate(146,40)"><rect width="126" height="70" rx="10" fill="#8fa94a"/><circle cx="20" cy="20" r="13" fill="#1b2e28"/><text x="20" y="24" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono" font-size="13">2</text><text x="14" y="50" fill="#1b2e28" font-weight="700">Recolher</text><text x="14" y="64" fill="#1b2e28" font-weight="700">informação</text></g>
+          <g transform="translate(286,40)"><rect width="126" height="70" rx="10" fill="#d8b54a"/><circle cx="20" cy="20" r="13" fill="#1b2e28"/><text x="20" y="24" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono" font-size="13">3</text><text x="14" y="50" fill="#1b2e28" font-weight="700">Organizar</text><text x="14" y="64" fill="#1b2e28" font-weight="700">os dados</text></g>
+          <g transform="translate(426,40)"><rect width="126" height="70" rx="10" fill="#c78a3f"/><circle cx="20" cy="20" r="13" fill="#1b2e28"/><text x="20" y="24" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono" font-size="13">4</text><text x="14" y="50" fill="#fff" font-weight="700">Analisar e</text><text x="14" y="64" fill="#fff" font-weight="700">interpretar</text></g>
+          <g transform="translate(566,40)"><rect width="148" height="70" rx="10" fill="#b25b34"/><circle cx="20" cy="20" r="13" fill="#1b2e28"/><text x="20" y="24" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono" font-size="13">5</text><text x="14" y="50" fill="#fff" font-weight="700">Concluir e</text><text x="14" y="64" fill="#fff" font-weight="700">comunicar</text></g>
+        </g>
+      </svg>
+      <figcaption>As cinco etapas do método geográfico, do observar ao comunicar.</figcaption>
+    </figure>
+
+    <div class="def"><span class="k">As perguntas do geógrafo</span>
+      <strong>O quê?</strong> · <strong>Onde?</strong> · <strong>Porquê ali?</strong> · <strong>Como?</strong> · <strong>Que consequências?</strong> — a localização (o <em>onde</em> e o <em>porquê ali</em>) é o que torna uma pergunta verdadeiramente geográfica.</div>
+
+    <div class="example"><span class="pin">📍</span><p><span class="tag">Exemplo · Portugal</span>Para estudar os incêndios no <strong>centro de Portugal</strong>, o geógrafo pergunta onde ardeu mais e porquê ali; recolhe dados (mapas, imagens de satélite, estatísticas), organiza-os num mapa, interpreta as causas e comunica as conclusões.</p></div>
+
+    <div class="resumo"><h3>Resumo</h3><ul>
+      <li>Método geográfico = estudar o território por etapas.</li>
+      <li>Perguntas-chave: O quê? Onde? Porquê ali? Como? Que consequências?</li>
+      <li>Etapas: observar/questionar → recolher → organizar → analisar → comunicar.</li>
+      <li>A recolha usa observação direta e indireta.</li>
+    </ul></div>
+
+    <div class="terms"><span class="chip">Método geográfico</span><span class="chip">Questões geográficas</span><span class="chip">Localização</span><span class="chip">Recolha de dados</span><span class="chip">Análise e comunicação</span></div>
+  </div>
+</section>
+
+<!-- ===== LIÇÃO 3 ===== -->
+<section class="lesson" id="l2" data-alt="900" style="--tint:var(--mid)">
+  <div class="wrap">
+    <span class="lnum"><span class="dot"></span>Lição 3 · A paisagem</span>
+    <h2>A paisagem</h2>
+
+    <div class="def"><span class="k">Definição</span>
+      <strong>Paisagem</strong> é tudo aquilo que vemos à nossa volta num determinado lugar.</div>
+
+    <div class="toggle" role="group" aria-label="Nível de explicação">
+      <button data-lvl="normal" aria-pressed="true">Normal</button>
+      <button data-lvl="simples" aria-pressed="false">Como se tivesse 12 anos</button>
+    </div>
+    <div class="expl" data-lvl="normal">
+      <p>Numa paisagem existem <strong>elementos naturais</strong>, que existem sem a ação do ser humano (uma montanha, um rio, uma floresta), e <strong>elementos humanos</strong>, criados pelas pessoas (uma estrada, uma casa, uma ponte).</p>
+      <p>Quando a paisagem quase não tem marcas das pessoas, chamamos-lhe <strong>paisagem natural</strong>. Quando foi transformada por elas, é uma <strong>paisagem humanizada</strong>. O <strong>grau de humanização</strong> indica quanto uma paisagem foi transformada pelo ser humano.</p>
+      <p>Uma <strong>unidade de paisagem</strong> é uma área com características semelhantes. E a <strong>multifuncionalidade</strong> significa que a mesma paisagem pode ter várias funções ao mesmo tempo. Para registar o essencial de uma paisagem, fazemos um <strong>esboço de paisagem</strong>: um desenho simples que destaca os seus elementos principais.</p>
+    </div>
+    <div class="expl" data-lvl="simples" data-hidden="true">
+      <p>Paisagem é tudo o que consegues ver à tua volta. Algumas coisas são da natureza (rios, montanhas). Outras foram feitas por pessoas (casas, estradas).</p>
+      <p>Se quase não houver coisas feitas por pessoas, é <strong>natural</strong>. Se as pessoas mudaram muito o lugar, é <strong>humanizada</strong>. E o mesmo sítio pode servir para várias coisas ao mesmo tempo — a isso chamamos <strong>multifuncional</strong>.</p>
+    </div>
+
+    <div class="example"><span class="pin">📍</span><p><span class="tag">Exemplo · Portugal</span>O <strong>estuário do Tejo</strong>, junto a Lisboa, é multifuncional: serve para a pesca, para o transporte de barcos, para o lazer e é também habitat de aves. A cidade de <strong>Lisboa</strong> é uma paisagem muito humanizada; uma zona alta da <strong>Serra da Estrela</strong> aproxima-se de uma paisagem natural.</p></div>
+
+    <div class="def"><span class="k">Não esquecer</span>
+      A Terra tem <strong>seis continentes</strong> (América, Europa, Ásia, África, Oceânia e Antártida) e <strong>cinco oceanos</strong> (Pacífico, Atlântico, Índico, Glacial Ártico e Glacial Antártico).</div>
+
+    <div class="resumo"><h3>Resumo</h3><ul>
+      <li>Elemento natural = da natureza; elemento humano = feito por pessoas.</li>
+      <li>Paisagem natural (pouco alterada) vs humanizada (transformada).</li>
+      <li>Multifuncionalidade = várias funções na mesma paisagem.</li>
+      <li>6 continentes · 5 oceanos.</li>
+    </ul></div>
+
+    <div class="terms"><span class="chip">Elemento natural</span><span class="chip">Elemento humano</span><span class="chip">Grau de humanização</span><span class="chip">Unidade de paisagem</span><span class="chip">Multifuncionalidade</span><span class="chip">Esboço de paisagem</span></div>
+  </div>
+</section>
+
+<!-- ===== LIÇÃO 3 ===== -->
+<section class="lesson" id="l3" data-alt="1400" style="--tint:var(--highland)">
+  <div class="wrap">
+    <span class="lnum"><span class="dot"></span>Lição 4 · Representar a Terra</span>
+    <h2>Representar a Terra</h2>
+
+    <div class="def"><span class="k">Definição</span>
+      Um <strong>mapa</strong> é uma representação plana e reduzida da superfície da Terra. O <strong>globo</strong> representa-a em forma esférica e o <strong>planisfério</strong> mostra toda a superfície num plano.</div>
+
+    <div class="toggle" role="group" aria-label="Nível de explicação">
+      <button data-lvl="normal" aria-pressed="true">Normal</button>
+      <button data-lvl="simples" aria-pressed="false">Como se tivesse 12 anos</button>
+    </div>
+    <div class="expl" data-lvl="normal">
+      <p>Existem várias formas de representar a Terra. A <strong>imagem de satélite</strong> é registada por satélites no espaço. A <strong>fotografia aérea</strong> é uma imagem da superfície terrestre captada a partir do ar, vista de cima, geralmente de um avião ou de um drone. O <strong>ortofotomapa</strong> é uma fotografia aérea corrigida, com escala uniforme, sobre a qual já se podem fazer medições rigorosas.</p>
+      <p>Os <strong>SIG</strong> (Sistemas de Informação Geográfica) são programas informáticos que juntam, tratam e mostram informação geográfica organizada em camadas. Para passar a superfície curva da Terra para um plano usamos uma <strong>projeção cartográfica</strong> — e isso gera sempre algumas deformações.</p>
+      <p>Quanto à informação que mostram, os mapas podem ser <strong>gerais</strong> — como o <strong>mapa topográfico</strong>, que representa o relevo e os pormenores do terreno — ou <strong>temáticos</strong>. Há ainda o <strong>mapa hipsométrico</strong>, que mostra a altitude através de cores; o <strong>mapa mental</strong>, a imagem do espaço tal como a guardamos na memória; e o <strong>esboço cartográfico</strong>, um desenho simplificado de um mapa.</p>
+    </div>
+    <div class="expl" data-lvl="simples" data-hidden="true">
+      <p>Há muitas maneiras de "mostrar" a Terra num papel ou ecrã. O <strong>globo</strong> é uma bola, como a Terra a sério. O <strong>mapa</strong> é plano e mais pequeno.</p>
+      <p>Podemos usar fotografias tiradas de aviões, drones ou satélites. E podemos pintar os mapas por cores: no <strong>mapa hipsométrico</strong>, o castanho é mais alto e o verde é mais baixo.</p>
+    </div>
+
+    <div class="def"><span class="k">Definição</span>
+      Um <strong>mapa geral</strong> (ou mapa de base) representa vários elementos do território de forma equilibrada, sem destacar nenhum tema — como o mapa topográfico ou o mapa físico. Opõe-se ao <strong>mapa temático</strong>, que dá destaque a um único tema, como a população ou o clima.</div>
+
+    <figure>
+      <svg viewBox="0 0 600 200" role="img" aria-label="Mapa hipsométrico: cores da altitude, do verde ao castanho">
+        <rect x="20" y="40" width="90" height="120" fill="#5b8c5a"/>
+        <rect x="110" y="40" width="90" height="120" fill="#8fa94a"/>
+        <rect x="200" y="40" width="90" height="120" fill="#d8b54a"/>
+        <rect x="290" y="40" width="90" height="120" fill="#c78a3f"/>
+        <rect x="380" y="40" width="90" height="120" fill="#b25b34"/>
+        <rect x="470" y="40" width="90" height="120" fill="#8a3f28"/>
+        <text x="65" y="185" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#1b2e28">0 m</text>
+        <text x="515" y="185" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#1b2e28">2000+ m</text>
+        <text x="290" y="28" text-anchor="middle" font-family="Fraunces" font-size="15" fill="#1b2e28">Altitude representada por cor</text>
+      </svg>
+      <figcaption>Mapa hipsométrico: quanto mais alto o terreno, mais escura e "quente" a cor.</figcaption>
+    </figure>
+
+    <div class="tbl-wrap">
+      <table>
+        <caption>Formas de representar a Terra</caption>
+        <thead><tr><th>Representação</th><th>Vantagem</th><th>Limitação</th></tr></thead>
+        <tbody>
+          <tr><td>Globo</td><td>É a mais fiel, quase sem deformações</td><td>Difícil de transportar; não se vê tudo de uma vez</td></tr>
+          <tr><td>Planisfério</td><td>Mostra o mundo todo num só olhar</td><td>Tem deformações nas zonas polares</td></tr>
+          <tr><td>Imagem de satélite</td><td>Atualizada e vista do espaço</td><td>Não permite medir com rigor sem tratamento</td></tr>
+          <tr><td>Ortofotomapa</td><td>Fotografia corrigida onde se pode medir</td><td>Exige tratamento técnico</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="example"><span class="pin">📍</span><p><span class="tag">Exemplo · Portugal</span>Num <strong>ortofotomapa</strong> podes medir os campos agrícolas do <strong>Alentejo</strong>. Num <strong>mapa hipsométrico</strong> de Portugal, a <strong>Serra da Estrela</strong> aparece a castanho, por ser o ponto mais alto do território continental.</p></div>
+
+    <div class="resumo"><h3>Resumo</h3><ul>
+      <li>Globo (esfera) · planisfério (mundo no plano) · mapa (plano e reduzido).</li>
+      <li>Ortofotomapa = fotografia aérea corrigida, permite medir.</li>
+      <li>Fotografia aérea = imagem tirada do ar (avião/drone).</li>
+      <li>Mapa geral = várias informações; mapa temático = um só tema.</li>
+      <li>Projeção = passar a esfera para o plano; cria deformações.</li>
+      <li>Mapa hipsométrico = altitude por cores.</li>
+    </ul></div>
+
+    <div class="terms"><span class="chip">Globo</span><span class="chip">Planisfério</span><span class="chip">Imagem de satélite</span><span class="chip">Fotografia aérea</span><span class="chip">Ortofotomapa</span><span class="chip">SIG</span><span class="chip">Projeção cartográfica</span><span class="chip">Mapa geral</span><span class="chip">Mapa temático</span><span class="chip">Mapa topográfico</span><span class="chip">Mapa hipsométrico</span></div>
+  </div>
+</section>
+
+<!-- ===== LIÇÃO 4 ===== -->
+<section class="lesson" id="l4" data-alt="1993" style="--tint:var(--highland)">
+  <div class="wrap">
+    <span class="lnum"><span class="dot"></span>Lição 5 · A escala</span>
+    <h2>A escala</h2>
+
+    <div class="def"><span class="k">Definição</span>
+      <strong>Escala</strong> é a relação entre a distância medida no mapa e a distância real no terreno.</div>
+
+    <div class="toggle" role="group" aria-label="Nível de explicação">
+      <button data-lvl="normal" aria-pressed="true">Normal</button>
+      <button data-lvl="simples" aria-pressed="false">Como se tivesse 12 anos</button>
+    </div>
+    <div class="expl" data-lvl="normal">
+      <p>A <strong>escala numérica</strong> escreve-se em fração, por exemplo <span class="mono">1:25 000</span>. Isto significa que 1 cm no mapa corresponde a 25 000 cm reais — ou seja, 250 metros. A <strong>escala gráfica</strong> é uma barra dividida que mostra diretamente as distâncias reais, sem contas.</p>
+      <p>Um mapa de <strong>grande escala</strong> tem um denominador pequeno (ex.: <span class="mono">1:1 000</span>): mostra muito pormenor, mas de uma área pequena. Um mapa de <strong>pequena escala</strong> tem um denominador grande (ex.: <span class="mono">1:10 000 000</span>): mostra pouco pormenor, mas de uma área muito grande. Regra útil: <strong>quanto maior o denominador, menor é a escala e menos pormenor</strong> tem o mapa.</p>
+    </div>
+    <div class="expl" data-lvl="simples" data-hidden="true">
+      <p>A escala diz-te quanto o mapa foi "encolhido". Em <span class="mono">1:25 000</span>, cada 1 cm no papel são 25 000 cm no mundo real.</p>
+      <p>Mapa de <strong>grande escala</strong> = vês pouca área, mas com muitos pormenores (como a planta da tua escola). Mapa de <strong>pequena escala</strong> = vês muita área, mas com poucos pormenores (como o mapa do mundo).</p>
+    </div>
+
+    <figure>
+      <svg viewBox="0 0 600 130" role="img" aria-label="Escala gráfica de exemplo">
+        <text x="20" y="35" font-family="Fraunces" font-size="15" fill="#1b2e28">Escala gráfica</text>
+        <g transform="translate(20,60)">
+          <rect x="0" y="0" width="70" height="16" fill="#1b2e28"/>
+          <rect x="70" y="0" width="70" height="16" fill="#f7f8f2" stroke="#1b2e28"/>
+          <rect x="140" y="0" width="70" height="16" fill="#1b2e28"/>
+          <rect x="210" y="0" width="70" height="16" fill="#f7f8f2" stroke="#1b2e28"/>
+          <text x="0" y="34" font-family="IBM Plex Mono" font-size="11" fill="#1b2e28" text-anchor="middle">0</text>
+          <text x="140" y="34" font-family="IBM Plex Mono" font-size="11" fill="#1b2e28" text-anchor="middle">5</text>
+          <text x="280" y="34" font-family="IBM Plex Mono" font-size="11" fill="#1b2e28" text-anchor="middle">10 km</text>
+        </g>
+      </svg>
+      <figcaption>Na escala gráfica lês a distância real diretamente na barra, sem fazer contas.</figcaption>
+    </figure>
+
+    <div class="tbl-wrap">
+      <table>
+        <caption>Tipos de escala</caption>
+        <thead><tr><th>Escala</th><th>Denominador</th><th>Pormenor</th><th>Área</th><th>Exemplo</th></tr></thead>
+        <tbody>
+          <tr><td>Grande</td><td>Pequeno (1:1 000)</td><td>Muito</td><td>Pequena</td><td>Planta da escola</td></tr>
+          <tr><td>Média</td><td>Intermédio (1:100 000)</td><td>Médio</td><td>Média</td><td>Mapa de um distrito</td></tr>
+          <tr><td>Pequena</td><td>Grande (1:10 000 000)</td><td>Pouco</td><td>Grande</td><td>Mapa do mundo</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="example"><span class="pin">📍</span><p><span class="tag">Exemplo · Portugal</span>A planta da tua escola é um mapa de <strong>grande escala</strong>. Um mapa de <strong>Portugal continental</strong> numa página é de <strong>pequena escala</strong>: cabe muito território, mas com poucos pormenores.</p></div>
+
+    <div class="resumo"><h3>Resumo</h3><ul>
+      <li>Escala numérica (fração) vs escala gráfica (barra).</li>
+      <li>1:25 000 → 1 cm no mapa = 250 m reais.</li>
+      <li>Grande escala = muito pormenor, pouca área.</li>
+      <li>Pequena escala = pouco pormenor, muita área.</li>
+    </ul></div>
+
+    <div class="terms"><span class="chip">Escala</span><span class="chip">Escala numérica</span><span class="chip">Escala gráfica</span><span class="chip">Grande escala</span><span class="chip">Pequena escala</span></div>
+  </div>
+</section>
+
+<!-- ===== MAPA MENTAL ===== -->
+<section class="lesson" id="mapa" data-alt="1993" style="--tint:var(--water)">
+  <div class="wrap">
+    <span class="lnum"><span class="dot" style="background:var(--water)"></span>Mapa mental do tema</span>
+    <h2>Tudo num só olhar</h2>
+    <figure>
+      <svg viewBox="0 0 720 420" role="img" aria-label="Mapa mental do tema A Geografia e a representação da Terra">
+        <line x1="360" y1="210" x2="180" y2="90" stroke="#c9ccbc" stroke-width="2"/>
+        <line x1="360" y1="210" x2="540" y2="90" stroke="#c9ccbc" stroke-width="2"/>
+        <line x1="360" y1="210" x2="180" y2="330" stroke="#c9ccbc" stroke-width="2"/>
+        <line x1="360" y1="210" x2="540" y2="330" stroke="#c9ccbc" stroke-width="2"/>
+        <rect x="255" y="185" width="210" height="52" rx="12" fill="#1b2e28"/>
+        <text x="360" y="210" text-anchor="middle" fill="#fff" font-family="Fraunces" font-size="15">A Geografia e a</text>
+        <text x="360" y="228" text-anchor="middle" fill="#d8b54a" font-family="Fraunces" font-size="15">representação da Terra</text>
+        <g font-family="Atkinson Hyperlegible" font-size="13">
+          <rect x="70" y="62" width="200" height="56" rx="10" fill="#5b8c5a"/>
+          <text x="170" y="84" text-anchor="middle" fill="#fff" font-weight="700">Geografia</text>
+          <text x="170" y="104" text-anchor="middle" fill="#eef0e7" font-size="11">Física · Humana · Método</text>
+
+          <rect x="450" y="62" width="200" height="56" rx="10" fill="#d8b54a"/>
+          <text x="550" y="84" text-anchor="middle" fill="#1b2e28" font-weight="700">Paisagem</text>
+          <text x="550" y="104" text-anchor="middle" fill="#1b2e28" font-size="11">Natural · Humanizada</text>
+
+          <rect x="70" y="302" width="200" height="56" rx="10" fill="#b25b34"/>
+          <text x="170" y="324" text-anchor="middle" fill="#fff" font-weight="700">Representações</text>
+          <text x="170" y="344" text-anchor="middle" fill="#eef0e7" font-size="11">Globo · Mapa · Ortofotomapa</text>
+
+          <rect x="450" y="302" width="200" height="56" rx="10" fill="#356d8f"/>
+          <text x="550" y="324" text-anchor="middle" fill="#fff" font-weight="700">Escala</text>
+          <text x="550" y="344" text-anchor="middle" fill="#eef0e7" font-size="11">Numérica · Gráfica · Grande/Pequena</text>
+        </g>
+      </svg>
+      <figcaption>Os quatro pilares deste tema e as suas ideias-chave.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ===== QUIZ ===== -->
+<div class="quiz-intro" id="quiz">
+  <div class="wrap">
+    <span class="lnum"><span class="dot" style="background:var(--ink)"></span>Testa-te</span>
+    <h2>Estuda comigo</h2>
+    <p style="max-width:60ch">Responde a cada pergunta e carrega em <strong>Verificar</strong>. Vais ver a correção explicada — não só o certo ou o errado, mas o <em>porquê</em>.</p>
+  </div>
+</div>
+
+<section class="lesson" style="border-top:none;padding-top:6px">
+  <div class="wrap" id="quizBox">
+
+    <!-- Q1 -->
+    <div class="q" data-type="mc" data-correct="a">
+      <span class="qtype">Escolha múltipla</span>
+      <p class="qtext">1. A Geografia Física estuda sobretudo…</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q1" value="a"><span>o relevo, o clima e os rios.</span></label>
+        <label class="opt"><input type="radio" name="q1" value="b"><span>a população e as cidades.</span></label>
+        <label class="opt"><input type="radio" name="q1" value="c"><span>a indústria e o comércio.</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! O relevo, o clima e os rios são elementos naturais — o campo da Geografia Física." data-no="A população, as cidades, a indústria e o comércio são da Geografia Humana. A Física estuda a natureza: relevo, clima, rios, vegetação."></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="q" data-type="vf" data-correct="f">
+      <span class="qtype">Verdadeiro ou falso</span>
+      <p class="qtext">2. A observação indireta faz-se sempre no próprio local, com os nossos olhos.</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q2" value="v"><span>Verdadeiro</span></label>
+        <label class="opt"><input type="radio" name="q2" value="f"><span>Falso</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! Isso é a observação DIRETA. A indireta faz-se à distância, com mapas, fotografias ou imagens de satélite." data-no="É falso. Observar no local, com os próprios olhos, é a observação direta. A indireta é à distância — mapas, fotografias, satélites."></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="q" data-type="mc" data-correct="b">
+      <span class="qtype">Escolha múltipla</span>
+      <p class="qtext">3. Qual destes é um <em>elemento humano</em> da paisagem?</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q3" value="a"><span>Uma montanha.</span></label>
+        <label class="opt"><input type="radio" name="q3" value="b"><span>Uma ponte.</span></label>
+        <label class="opt"><input type="radio" name="q3" value="c"><span>Um rio.</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! A ponte foi construída por pessoas, logo é um elemento humano." data-no="A montanha e o rio existem sem a ação das pessoas: são elementos naturais. A ponte é que foi feita por pessoas — elemento humano."></div>
+    </div>
+
+    <!-- Q4 (associação) -->
+    <div class="q" data-type="assoc">
+      <span class="qtype">Associação</span>
+      <p class="qtext">4. Faz corresponder cada representação à sua descrição.</p>
+      <div class="assoc">
+        <div class="assoc-row" data-correct="1"><span class="lbl"><strong>Globo</strong></span>
+          <select><option value="">Escolhe…</option><option value="1">Representa a Terra em forma esférica</option><option value="2">Mostra toda a superfície num plano</option><option value="3">Fotografia aérea corrigida onde se pode medir</option><option value="4">Junta informação geográfica em camadas</option></select></div>
+        <div class="assoc-row" data-correct="2"><span class="lbl"><strong>Planisfério</strong></span>
+          <select><option value="">Escolhe…</option><option value="1">Representa a Terra em forma esférica</option><option value="2">Mostra toda a superfície num plano</option><option value="3">Fotografia aérea corrigida onde se pode medir</option><option value="4">Junta informação geográfica em camadas</option></select></div>
+        <div class="assoc-row" data-correct="3"><span class="lbl"><strong>Ortofotomapa</strong></span>
+          <select><option value="">Escolhe…</option><option value="1">Representa a Terra em forma esférica</option><option value="2">Mostra toda a superfície num plano</option><option value="3">Fotografia aérea corrigida onde se pode medir</option><option value="4">Junta informação geográfica em camadas</option></select></div>
+        <div class="assoc-row" data-correct="4"><span class="lbl"><strong>SIG</strong></span>
+          <select><option value="">Escolhe…</option><option value="1">Representa a Terra em forma esférica</option><option value="2">Mostra toda a superfície num plano</option><option value="3">Fotografia aérea corrigida onde se pode medir</option><option value="4">Junta informação geográfica em camadas</option></select></div>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="q" data-type="mc" data-correct="c">
+      <span class="qtype">Escolha múltipla</span>
+      <p class="qtext">5. Num mapa à escala <span class="mono">1:25 000</span>, 1 cm no mapa corresponde a…</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q5" value="a"><span>25 metros.</span></label>
+        <label class="opt"><input type="radio" name="q5" value="b"><span>2 500 metros.</span></label>
+        <label class="opt"><input type="radio" name="q5" value="c"><span>250 metros.</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! 25 000 cm = 250 m. Basta dividir por 100 para passar de cm para metros." data-no="1 cm = 25 000 cm reais. Como 100 cm são 1 m, divides 25 000 por 100 = 250 metros."></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="q" data-type="vf" data-correct="v">
+      <span class="qtype">Verdadeiro ou falso</span>
+      <p class="qtext">6. Um mapa de grande escala mostra muito pormenor de uma área pequena.</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q6" value="v"><span>Verdadeiro</span></label>
+        <label class="opt"><input type="radio" name="q6" value="f"><span>Falso</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! Grande escala = denominador pequeno = muito pormenor, mas pouca área (ex.: a planta da escola)." data-no="É verdadeiro. Grande escala significa muito pormenor de uma área pequena, como a planta de uma escola."></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="q" data-type="mc" data-correct="a">
+      <span class="qtype">Escolha múltipla</span>
+      <p class="qtext">7. Um mapa hipsométrico serve para representar…</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q7" value="a"><span>a altitude do terreno, através de cores.</span></label>
+        <label class="opt"><input type="radio" name="q7" value="b"><span>a população de cada região.</span></label>
+        <label class="opt"><input type="radio" name="q7" value="c"><span>as estradas e caminhos-de-ferro.</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! No mapa hipsométrico cada cor corresponde a uma altitude: verde mais baixo, castanho mais alto." data-no="Mapa que mostra a população seria temático. O hipsométrico mostra a altitude por cores — verde (baixo) a castanho (alto)."></div>
+    </div>
+
+    <!-- Q8 (método) -->
+    <div class="q" data-type="mc" data-correct="a">
+      <span class="qtype">Escolha múltipla</span>
+      <p class="qtext">8. Qual é a pergunta que melhor caracteriza a forma de pensar da Geografia?</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q8" value="a"><span>Onde está e porquê ali?</span></label>
+        <label class="opt"><input type="radio" name="q8" value="b"><span>Quando é que aconteceu?</span></label>
+        <label class="opt"><input type="radio" name="q8" value="c"><span>Quem é que o fez?</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! A Geografia procura sempre a localização: onde estão os fenómenos e porque estão precisamente ali." data-no="A Geografia distingue-se por perguntar Onde? e Porquê ali? — a localização é o centro do método geográfico."></div>
+    </div>
+
+    <!-- Q9 (desenvolvimento) -->
+    <div class="q" data-type="open">
+      <span class="qtype">Desenvolvimento · auto-avaliação</span>
+      <p class="qtext">9. Explica, por palavras tuas, a diferença entre <strong>paisagem natural</strong> e <strong>paisagem humanizada</strong>. Dá um exemplo de cada em Portugal.</p>
+      <textarea placeholder="Escreve aqui a tua resposta…"></textarea>
+      <div class="q-actions"><button class="btn ghost" data-model>Ver resposta-modelo</button></div>
+      <div class="feedback model"><strong>Resposta-modelo (para te avaliares)</strong>Uma paisagem natural quase não tem marcas da ação humana — os seus elementos são sobretudo naturais. Uma paisagem humanizada foi transformada pelas pessoas, com muitos elementos humanos. Exemplo natural: uma zona alta da Serra da Estrela. Exemplo humanizado: a cidade de Lisboa. Compara com o que escreveste: mencionaste a ação humana e deste um exemplo de cada?</div>
+    </div>
+
+    <p style="max-width:60ch;margin:32px 0 6px"><strong>Observa e classifica.</strong> Cada imagem mostra uma paisagem. Diz se é <em>natural</em> ou <em>humanizada</em>.</p>
+
+    <!-- Q10 · serra (natural) -->
+    <div class="q" data-type="mc" data-correct="n">
+      <span class="qtype">Observa e classifica</span>
+      <p class="qtext">10. Esta paisagem é natural ou humanizada?</p>
+      <figure style="max-width:420px;margin:0 auto 14px">
+        <svg viewBox="0 0 400 200" role="img" aria-label="Serra com floresta e um rio, sem construções">
+          <rect width="400" height="200" fill="#cfe3ec"/>
+          <circle cx="335" cy="42" r="20" fill="#f4d97a"/>
+          <polygon points="0,140 90,52 175,140" fill="#8a9a86"/>
+          <polygon points="70,140 175,40 280,140" fill="#6f8270"/>
+          <polygon points="205,140 300,62 400,140" fill="#8a9a86"/>
+          <polygon points="175,40 205,66 145,66" fill="#f7f8f2"/>
+          <polygon points="90,52 116,70 64,70" fill="#f7f8f2"/>
+          <rect y="135" width="400" height="65" fill="#5b8c5a"/>
+          <path d="M150,200 C175,168 150,158 182,138 C205,150 214,176 232,200 Z" fill="#4f86a6"/>
+          <g><polygon points="40,176 55,140 70,176" fill="#3f6b40"/><rect x="52" y="176" width="6" height="12" fill="#5a4a35"/>
+             <polygon points="80,182 96,144 112,182" fill="#3f6b40"/><rect x="93" y="182" width="6" height="11" fill="#5a4a35"/>
+             <polygon points="305,180 321,144 337,180" fill="#3f6b40"/><rect x="318" y="180" width="6" height="12" fill="#5a4a35"/>
+             <polygon points="345,184 361,150 377,184" fill="#3f6b40"/><rect x="358" y="184" width="6" height="11" fill="#5a4a35"/></g>
+        </svg>
+      </figure>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q10" value="n"><span>Natural</span></label>
+        <label class="opt"><input type="radio" name="q10" value="h"><span>Humanizada</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! Serra, floresta e rio, sem qualquer construção. É uma paisagem natural." data-no="Repara: não há construções nem estradas — só elementos naturais (serra, árvores, rio). É uma paisagem natural."></div>
+    </div>
+
+    <!-- Q11 · cidade (humanizada) -->
+    <div class="q" data-type="mc" data-correct="h">
+      <span class="qtype">Observa e classifica</span>
+      <p class="qtext">11. Esta paisagem é natural ou humanizada?</p>
+      <figure style="max-width:420px;margin:0 auto 14px">
+        <svg viewBox="0 0 400 200" role="img" aria-label="Cidade com prédios, estrada e um carro">
+          <rect width="400" height="200" fill="#cfe3ec"/>
+          <rect x="18" y="72" width="55" height="98" fill="#7e8a94"/>
+          <rect x="83" y="46" width="50" height="124" fill="#616e78"/>
+          <rect x="143" y="86" width="46" height="84" fill="#8a97a1"/>
+          <rect x="199" y="56" width="55" height="114" fill="#6f7c86"/>
+          <rect x="264" y="80" width="48" height="90" fill="#828f99"/>
+          <rect x="322" y="60" width="56" height="110" fill="#616e78"/>
+          <g fill="#f4d97a">
+            <rect x="93" y="56" width="8" height="10"/><rect x="107" y="56" width="8" height="10"/><rect x="121" y="56" width="8" height="10"/>
+            <rect x="93" y="74" width="8" height="10"/><rect x="107" y="74" width="8" height="10"/><rect x="121" y="74" width="8" height="10"/>
+            <rect x="93" y="92" width="8" height="10"/><rect x="107" y="92" width="8" height="10"/><rect x="121" y="92" width="8" height="10"/>
+            <rect x="209" y="66" width="8" height="10"/><rect x="223" y="66" width="8" height="10"/><rect x="237" y="66" width="8" height="10"/>
+            <rect x="209" y="84" width="8" height="10"/><rect x="223" y="84" width="8" height="10"/><rect x="237" y="84" width="8" height="10"/>
+            <rect x="332" y="72" width="8" height="10"/><rect x="346" y="72" width="8" height="10"/><rect x="360" y="72" width="8" height="10"/>
+          </g>
+          <rect y="170" width="400" height="30" fill="#3d4249"/>
+          <g fill="#f7f8f2"><rect x="30" y="183" width="24" height="4"/><rect x="90" y="183" width="24" height="4"/><rect x="150" y="183" width="24" height="4"/><rect x="210" y="183" width="24" height="4"/><rect x="270" y="183" width="24" height="4"/><rect x="330" y="183" width="24" height="4"/></g>
+          <g><rect x="150" y="156" width="42" height="14" rx="4" fill="#b25b34"/><rect x="159" y="148" width="24" height="10" rx="3" fill="#c96f48"/><circle cx="161" cy="171" r="5" fill="#1b2e28"/><circle cx="183" cy="171" r="5" fill="#1b2e28"/></g>
+        </svg>
+      </figure>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q11" value="n"><span>Natural</span></label>
+        <label class="opt"><input type="radio" name="q11" value="h"><span>Humanizada</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! Prédios, estrada e um carro são elementos humanos. É uma paisagem humanizada." data-no="Há prédios, uma estrada e um carro — tudo feito por pessoas. É uma paisagem humanizada."></div>
+    </div>
+
+    <!-- Q12 · campos agrícolas (humanizada — armadilha) -->
+    <div class="q" data-type="mc" data-correct="h">
+      <span class="qtype">Observa e classifica</span>
+      <p class="qtext">12. Esta paisagem é natural ou humanizada?</p>
+      <figure style="max-width:420px;margin:0 auto 14px">
+        <svg viewBox="0 0 400 200" role="img" aria-label="Campos agrícolas cultivados com sulcos e uma casa de quinta">
+          <rect width="400" height="200" fill="#cfe3ec"/>
+          <circle cx="58" cy="38" r="17" fill="#f4d97a"/>
+          <rect y="72" width="400" height="26" fill="#9bb08a"/>
+          <rect y="98" width="400" height="34" fill="#c9a94a"/>
+          <rect y="132" width="400" height="34" fill="#7ca34f"/>
+          <rect y="166" width="400" height="34" fill="#b9923f"/>
+          <g stroke="#8a6f2e" stroke-width="1.4" opacity=".45">
+            <line x1="40" y1="98" x2="10" y2="200"/><line x1="120" y1="98" x2="110" y2="200"/><line x1="200" y1="98" x2="200" y2="200"/><line x1="280" y1="98" x2="292" y2="200"/><line x1="360" y1="98" x2="392" y2="200"/>
+          </g>
+          <g><rect x="298" y="70" width="42" height="28" fill="#efe7d5"/><polygon points="294,70 344,70 319,54" fill="#b25b34"/><rect x="313" y="82" width="10" height="16" fill="#5a4a35"/></g>
+        </svg>
+      </figure>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q12" value="n"><span>Natural</span></label>
+        <label class="opt"><input type="radio" name="q12" value="h"><span>Humanizada</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! Apesar de parecer «natureza», os campos foram lavrados e cultivados pelo homem. É uma paisagem humanizada." data-no="Atenção à armadilha: os campos parecem verdes, mas foram lavrados e cultivados pelo homem. Uma paisagem agrícola é humanizada."></div>
+    </div>
+
+    <!-- Q13 · costa selvagem (natural) -->
+    <div class="q" data-type="mc" data-correct="n">
+      <span class="qtype">Observa e classifica</span>
+      <p class="qtext">13. Esta paisagem é natural ou humanizada?</p>
+      <figure style="max-width:420px;margin:0 auto 14px">
+        <svg viewBox="0 0 400 200" role="img" aria-label="Costa selvagem com falésias, mar e praia, sem construções">
+          <rect width="400" height="200" fill="#cfe3ec"/>
+          <circle cx="68" cy="40" r="17" fill="#f4d97a"/>
+          <rect y="80" width="400" height="72" fill="#4f86a6"/>
+          <g stroke="#cfe3ec" stroke-width="2" fill="none" opacity=".55"><path d="M0,104 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0"/></g>
+          <polygon points="0,152 0,66 62,58 112,96 92,152" fill="#8a6f4a"/>
+          <polygon points="0,152 0,108 42,104 72,152" fill="#6f8270"/>
+          <rect y="150" width="400" height="50" fill="#e6d9a8"/>
+          <ellipse cx="332" cy="120" rx="26" ry="13" fill="#7e6b52"/>
+          <ellipse cx="300" cy="132" rx="14" ry="8" fill="#6f5d47"/>
+        </svg>
+      </figure>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="q13" value="n"><span>Natural</span></label>
+        <label class="opt"><input type="radio" name="q13" value="h"><span>Humanizada</span></label>
+      </div>
+      <div class="q-actions"><button class="btn ghost" data-check>Verificar</button></div>
+      <div class="feedback" data-ok="Certo! Falésias, mar e praia sem qualquer construção. É uma paisagem natural." data-no="Não há construções nem marcas humanas — só falésias, mar e areia. É uma paisagem natural."></div>
+    </div>
+
+    <div class="q-actions" style="margin:26px 0">
+      <button class="btn" id="finalBtn">Ver a minha pontuação</button>
+    </div>
+
+    <div class="score" id="scoreBox">
+      <div class="big" id="scoreBig">0%</div>
+      <div class="scale20" id="scale20">0 / 20 valores</div>
+      <p id="scoreMsg"></p>
+    </div>
+
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <div>Ferramenta de estudo de Geografia · 7.º ano · <span class="mono">A Geografia e a representação da Terra</span></div>
+  <div class="cred" style="margin-top:8px">Powered by Claude IA &amp; Francisco Cavaco</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* --- Alternância Normal / Simples --- */
+  document.querySelectorAll('.toggle').forEach(function(tg){
+    tg.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click',function(){
+        var lvl=b.dataset.lvl, scope=tg.parentElement;
+        tg.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed', x===b?'true':'false');});
+        scope.querySelectorAll('.expl').forEach(function(e){
+          e.dataset.hidden = (e.dataset.lvl===lvl)?'false':'true';
+        });
+      });
+    });
+  });
+
+  /* --- Barra de altitude conforme scroll --- */
+  var maxAlt=1993, railAlt=document.getElementById('railAlt');
+  var sections=[].slice.call(document.querySelectorAll('section.lesson[data-alt]'));
+  function updateRail(){
+    var y=window.scrollY+window.innerHeight*0.5, current=0;
+    sections.forEach(function(s){ if(s.offsetTop<=y){ current=Math.max(current, parseInt(s.dataset.alt,10)||0); }});
+    var frac=Math.min(current/maxAlt,1);
+    document.querySelector('.rail-track').style.setProperty('--remain', (1-frac).toFixed(3));
+    railAlt.textContent = current + ' m';
+  }
+  window.addEventListener('scroll', updateRail, {passive:true});
+  window.addEventListener('resize', updateRail);
+  updateRail();
+
+  /* --- Verificação de perguntas --- */
+  function markMC(q){
+    var correct=q.dataset.correct, chosen=q.querySelector('input:checked');
+    var fb=q.querySelector('.feedback');
+    q.querySelectorAll('.opt').forEach(function(o){o.classList.remove('correct','wrong');});
+    if(!chosen){ fb.className='feedback no'; fb.textContent='Escolhe uma opção primeiro.'; fb.dataset.show='true'; return null; }
+    var ok = chosen.value===correct;
+    q.querySelectorAll('.opt').forEach(function(o){
+      var v=o.querySelector('input').value;
+      if(v===correct)o.classList.add('correct');
+      else if(o.querySelector('input').checked)o.classList.add('wrong');
+    });
+    fb.className='feedback '+(ok?'ok':'no');
+    fb.innerHTML='<strong>'+(ok?'Certo':'Vamos rever')+'</strong>'+(ok?fb.dataset.ok:fb.dataset.no);
+    fb.dataset.show='true';
+    return ok;
+  }
+  function markAssoc(q){
+    var rows=[].slice.call(q.querySelectorAll('.assoc-row')), fb=q.querySelector('.feedback');
+    var total=rows.length, good=0, answered=0;
+    rows.forEach(function(r){
+      var sel=r.querySelector('select'); if(sel.value)answered++;
+      if(sel.value===r.dataset.correct){good++; sel.style.borderColor='#5b8c5a';}
+      else{ sel.style.borderColor='#b25b34'; }
+    });
+    if(answered<total){ fb.className='feedback no'; fb.textContent='Preenche todas as correspondências primeiro.'; fb.dataset.show='true'; return null; }
+    var ok=good===total;
+    fb.className='feedback '+(ok?'ok':'no');
+    fb.innerHTML='<strong>'+(ok?'Tudo certo!':'Acertaste '+good+' de '+total)+'</strong>'+
+      'Globo → esférico · Planisfério → mundo no plano · Ortofotomapa → foto corrigida onde se mede · SIG → informação em camadas.';
+    fb.dataset.show='true';
+    return ok;
+  }
+
+  document.querySelectorAll('[data-check]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var q=btn.closest('.q');
+      if(q.dataset.type==='assoc'){ q._ok=markAssoc(q); }
+      else { q._ok=markMC(q); }
+    });
+  });
+  document.querySelectorAll('[data-model]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var fb=btn.closest('.q').querySelector('.feedback');
+      fb.dataset.show = fb.dataset.show==='true' ? 'false':'true';
+      btn.textContent = fb.dataset.show==='true' ? 'Esconder resposta-modelo':'Ver resposta-modelo';
+    });
+  });
+
+  /* --- Pontuação final (só perguntas com correção automática) --- */
+  document.getElementById('finalBtn').addEventListener('click',function(){
+    var qs=[].slice.call(document.querySelectorAll('.q')).filter(function(q){return q.dataset.type!=='open';});
+    var scored=0, right=0;
+    qs.forEach(function(q){
+      if(q._ok===undefined){ q._ok = (q.dataset.type==='assoc')?markAssoc(q):markMC(q); }
+      if(q._ok===true||q._ok===false){ scored++; if(q._ok)right++; }
+    });
+    if(scored===0){ return; }
+    var pct=Math.round(right/scored*100);
+    var val=(right/scored*20);
+    document.getElementById('scoreBig').textContent=pct+'%';
+    document.getElementById('scale20').textContent=val.toFixed(1).replace('.',',')+' / 20 valores';
+    var msg = pct>=85?'Excelente! Dominas bem este tema.'
+            : pct>=55?'Bom trabalho. Revê as perguntas que falhaste e tenta de novo.'
+            : 'Não desanimes. Volta às lições, relê os resumos e repete o teste.';
+    document.getElementById('scoreMsg').textContent=msg + (document.querySelector('.q[data-type=open] textarea').value.trim()? ' (A pergunta 8 avalia-se por ti, com a resposta-modelo.)':'');
+    var box=document.getElementById('scoreBox'); box.dataset.show='true';
+    box.scrollIntoView({behavior:'smooth',block:'center'});
+  });
+})();
+</script>
+</body>
+</html>
